@@ -1,5 +1,9 @@
 @echo off
 cd /d "%~dp0"
+if exist "EdgeMeter.exe" (
+    start "" "EdgeMeter.exe"
+    exit /b
+)
 if exist "dist\EdgeMeter.exe" (
     start "" "dist\EdgeMeter.exe"
     exit /b
