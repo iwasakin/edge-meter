@@ -11,4 +11,12 @@
   <ItemGroup>
     <EmbeddedResource Include="Assets/edge-meter.ico" LogicalName="EdgeMeter.AppIcon" />
   </ItemGroup>
+  <Target Name="CreatePackagedAppHost" DependsOnTargets="_GetAppHostPaths">
+    <Error Condition="'$(PackageDirectory)' == ''" Text="PackageDirectory is required." />
+    <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"
+                   AppHostDestinationPath="$(PackageDirectory)/EdgeMeter.exe"
+                   AppBinaryName="app/EdgeMeter.dll"
+                   IntermediateAssembly="$(PackageDirectory)/app/EdgeMeter.dll"
+                   WindowsGraphicalUserInterface="true" />
+  </Target>
 </Project>

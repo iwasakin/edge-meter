@@ -12,7 +12,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         if (args.Contains("--self-test"))
         {
-            SelfTest.Run();
+            SelfTest.Run(args.Contains("--package-test"));
             return;
         }
         using var single = new Mutex(true, "Local\\EdgeMeter.Desktop", out bool first);

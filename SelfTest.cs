@@ -53,11 +53,39 @@ internal static class SelfTest
         }
     }
 
-    public static void Run()
+    public static void Run(bool verifyPackage = false)
     {
         var lines = new List<string>();
         try
         {
+            if (verifyPackage)
+            {
+                var appDirectory = Path.GetFullPath(AppContext.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+                var root = Path.GetDirectoryName(appDirectory)!;
+                if (Path.GetFileName(appDirectory) != "app" ||
+                    !string.Equals(Environment.ProcessPath, Path.Combine(root, "EdgeMeter.exe"), StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("Packaged EXE did not load the app subdirectory directly");
+                if (File.Exists(Path.Combine(appDirectory, "EdgeMeter.exe")))
+                    throw new Exception("Redundant executable in app directory");
+                using var configuration = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(appDirectory, "EdgeMeter.runtimeconfig.json")));
+                bool bundled = configuration.RootElement.GetProperty("runtimeOptions").TryGetProperty("includedFrameworks", out _);
+                foreach (var culture in new[] { "ja", "de" })
+                foreach (var name in new[] { "System.Windows.Forms", "System.Windows.Forms.Primitives", "System.Windows.Forms.Design", "Microsoft.VisualBasic.Forms" })
+                {
+                    var satellite = System.Reflection.Assembly.Load(name).GetSatelliteAssembly(System.Globalization.CultureInfo.GetCultureInfo(culture));
+                    if (bundled)
+                    {
+                        var expected = Path.Combine(appDirectory, "languages", culture, name + ".resources.dll");
+                        if (!string.Equals(satellite.Location, expected, StringComparison.OrdinalIgnoreCase))
+                            throw new Exception("Satellite loaded from incorrect location: " + satellite.Location);
+                    }
+                    else if (satellite.Location.StartsWith(appDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception("Framework-dependent package unexpectedly includes runtime resources");
+                }
+                lines.Add(bundled
+                    ? "PASS: root executable, app subdirectory, startup entry path, and relocated Japanese/German resources"
+                    : "PASS: root executable, app subdirectory, startup entry path, and shared .NET runtime Japanese/German resources");
+            }
             if (MeterPaint.Normalize(0) != 0 || MeterPaint.Normalize(1) != 1 || Math.Abs(MeterPaint.Normalize(.1f) - 2f / 3) > .001)
                 throw new Exception("dB conversion failed");
             lines.Add("PASS: -60 to 0 dBFS conversion");

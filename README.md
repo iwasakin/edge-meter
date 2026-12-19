@@ -8,13 +8,30 @@ Windowsの画面端に置く、細いステレオ音量メーターです。
 
 **[GitHub ReleasesからWindows版をダウンロード](https://github.com/iwasakin/edge-meter/releases/latest)** できます。
 `EdgeMeter-バージョン-win-x64.zip` を展開し、中の `EdgeMeter.exe` をダブルクリックしてください。
-配布ZIPには.NETが同梱されているため、SDKや.NET Runtimeの追加インストールは不要です。
+配布ZIPは次の2種類です。
+
+| ZIP | .NET | 用途 |
+| --- | --- | --- |
+| `EdgeMeter-バージョン-win-x64.zip` | 同梱 | .NETを別途インストールせずに使えます。 |
+| `EdgeMeter-バージョン-win-x64-framework-dependent.zip` | 非同梱 | 軽量版。.NET Desktop Runtime 10（x64）が必要です。 |
+
 Windows 10 / 11のx64環境向けです。非公開リポジトリのため、アクセス権のあるGitHubアカウントでのログインが必要です。
+
+配布ZIPのルートは次の3項目です。`EdgeMeter.exe` を直接起動します。
+
+```text
+EdgeMeter.exe
+app/                 実行に必要なDLLと.NET
+  languages/         言語別リソース
+docs/                ユーザーガイドとREADME
+```
+
+`app` 内のファイルは移動せず、フォルダー全体を保持してください。
 
 ## 起動
 
-`起動.cmd` をダブルクリックします。初期位置はメイン画面の右端、幅22px・長さ360pxです。
-ソースから使う場合はWindows 10 / 11と.NET SDK 10が必要です。従来の `dist` にあるランタイム別途インストール型のビルドを使う場合は.NET Desktop Runtime 10が必要です。配布ZIPには.NETが同梱されています。
+`EdgeMeter.exe` をダブルクリックします。初期位置はメイン画面の右端、幅22px・長さ360pxです。
+ソースから使う場合はWindows 10 / 11と.NET SDK 10が必要です。.NET非同梱の軽量版を使う場合は.NET Desktop Runtime 10（x64）が必要です。
 
 通知領域（タスクバー右下、隠れている場合は「∧」内）のアプリアイコンを右クリックすると設定できます。
 
@@ -72,17 +89,20 @@ Windows 10 / 11のx64環境向けです。非公開リポジトリのため、�
 
 ## 開発
 
-配布用の.NET同梱ZIPとSHA-256チェックサムは、次のコマンドで作成します。
+配布用の.NET同梱ZIPとSHA-256チェックサムは、PowerShell 7で次のコマンドを実行して作成します。
 
 ```powershell
-.\tools\build-release.ps1 -Version 0.1.0 -Runtime win-x64
+.\tools\build-release.ps1 -Version 0.1.1 -Runtime win-x64
+.\tools\build-release.ps1 -Version 0.1.1 -Runtime win-x64 -FrameworkDependent
 ```
 
 出力先は `dist\releases` です。同じバージョンの出力が既にある場合は上書きせずに停止します。
+1つ目が.NET同梱版、2つ目が.NET非同梱の軽量版です。言語ファイルは、同梱版では `app/languages`、軽量版ではPCにインストールされた.NETのものを使います。
 開発用のビルド・自己診断は次のとおりです。
 
 ```powershell
 dotnet build -c Release
+dotnet run -c Release
 dotnet publish -c Release --no-self-contained -o dist
 Start-Process bin\Release\net10.0-windows\EdgeMeter.exe -ArgumentList '--self-test' -Wait
 Get-Content test-output\results.txt
@@ -98,5 +118,5 @@ Get-Content test-output\results.txt
 ログが1MBを超えると直前のログを `app.log.old` に移します。
 
 Codexの一時サンドボックス内から起動すると、コマンド終了時の環境破棄で子プロセスも終了します。
-デスクトップで使う場合はエクスプローラーから `起動.cmd` を起動してください。
+デスクトップで使う場合はエクスプローラーから `EdgeMeter.exe` を起動してください。
 Codexから起動する場合は通常のデスクトップ環境で実行する必要があります。
